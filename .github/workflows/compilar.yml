@@ -1,0 +1,44 @@
+name: Compilar mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Preparar projeto
+        run: |
+          unzip -o solarvazio12.zip -d projeto
+          cat > projeto/build.gradle <<'EOF'
+          buildscript {
+              repositories {
+                  mavenCentral()
+                  maven { url = "https://maven.minecraftforge.net/" }
+              }
+              dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:2.2-SNAPSHOT' }
+          }
+          apply plugin: 'net.minecraftforge.gradle.forge'
+          version = "1.2"
+          group = "com.solarvazio"
+          archivesBaseName = "SolarVazio-1.9.4"
+          sourceCompatibility = targetCompatibility = 1.8
+          compileJava.options.encoding = "UTF-8"
+          minecraft {
+              version = "1.9.4-12.17.0.2317-1.9.4"
+              runDir = "run"
+              mappings = "snapshot_20160518"
+          }
+          EOF
+      - name: Compilar
+        run: |
+          curl -sSLfo gradle.zip https://services.gradle.org/distributions/gradle-2.14.1-bin.zip
+          unzip -q gradle.zip
+          cd projeto
+          ../gradle-2.14.1/bin/gradle setupCiWorkspace build --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-pronto
+          path: projeto/build/libs/*.jar
